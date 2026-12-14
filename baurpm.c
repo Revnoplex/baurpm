@@ -3971,8 +3971,12 @@ int command_c(char *options, char *arguments[], int32_t arg_len, cJSON *_) {
         char *argv[] = {
                 "/bin/bash", "-c", "command -v informant", NULL
             };
+        int null = open("/dev/null", O_WRONLY);
+        int redirects[3] = {
+            0, null, 0
+        };
         int rc_status;
-        if ((rc_status = run_command(argv, &which_status, 0, NULL))) {
+        if ((rc_status = run_command(argv, &which_status, 0, redirects))) {
             cJSON_Delete(package_data);
             cJSON_Delete(response_body);
             installed_pkg_info_array_free(installed_pkgs, install_count);
@@ -3980,6 +3984,7 @@ int command_c(char *options, char *arguments[], int32_t arg_len, cJSON *_) {
             initramfs_mod_times_free(before_mod_times);
             return rc_status;
         }
+        close(null);
         int no_informant = WEXITSTATUS(which_status);
         if (WIFSIGNALED(which_status)) {
             if (WTERMSIG(which_status) == SIGINT) {
