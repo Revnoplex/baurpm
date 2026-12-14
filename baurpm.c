@@ -2112,6 +2112,10 @@ uint32_t git_download_pkgs(cJSON *pkgv, uint32_t pkgc, int32_t keep_existing, in
                 "Please manually check diffs at https://aur.archlinux.org/cgit/aur.git/log/?h=%s\n",
                 error_levels[2], pkg_base->valuestring, pkg_base->valuestring
             );
+            cJSON *pkg_installed_ver = cJSON_GetObjectItemCaseSensitive(package, "InstalledVersion");
+            if (pkg_installed_ver && pkg_base->valuestring) {
+                printf("\x1b[1;34mHint\x1b[0m: Look for changes since version \x1b[1m%s\x1b[0m\n", pkg_installed_ver->valuestring);
+            }
             break;
 
         case CHECK_ERROR:
@@ -3686,8 +3690,22 @@ int command_c(char *options, char *arguments[], int32_t arg_len, cJSON *_) {
         install_count++;
     }
     printf("Checking %u AUR packages...\n", install_count);
+    int testing_flag = 0;
+    install_count += testing_flag;
     InstalledPkgInfo **installed_pkgs = malloc(install_count * sizeof(void *));
     uint32_t install_idx = 0;
+    if (testing_flag) {
+        char test_name[] = "insert-name-to-use";
+        char test_version[] = "0.0.0-0";
+        char *to_copy_name = malloc(sizeof(test_name));
+        installed_pkgs[install_idx] = malloc(sizeof(InstalledPkgInfo));
+        snprintf(to_copy_name, sizeof(test_name), "%s", test_name);
+        installed_pkgs[install_idx]->name = to_copy_name;
+        char *to_copy_version = malloc(sizeof(test_version));
+        snprintf(to_copy_version, sizeof(test_version), "%s", test_version);
+        installed_pkgs[install_idx]->version = to_copy_version;
+        install_idx++;
+    }
     skip = 0;
     for(alpm_list_t *i = packages; i; i = alpm_list_next(i)) {
 		alpm_pkg_t *pkg = i->data;
@@ -3881,7 +3899,13 @@ int command_c(char *options, char *arguments[], int32_t arg_len, cJSON *_) {
                 } else {
                     // Note: shares addresses from installed_pkgs
                     needs_update[outdated_count] = installed_pkgs[pkg_num]->name;
-                    cJSON_AddItemReferenceToArray(package_data, (cJSON *) cJSON_GetArrayItem(found_packages, pkg_idx));
+                    cJSON *package_data_item = cJSON_GetArrayItem(found_packages, pkg_idx);
+                    cJSON_AddItemToObject(
+                        package_data_item,
+                        "InstalledVersion",
+                        cJSON_CreateString(installed_pkgs[pkg_num]->version)
+                    );
+                    cJSON_AddItemReferenceToArray(package_data, package_data_item);
                     outdated_count++;
                 }
             }
