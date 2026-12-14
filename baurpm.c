@@ -3943,38 +3943,6 @@ int command_c(char *options, char *arguments[], int32_t arg_len, cJSON *_) {
             "try upgrading the archlinux-keyring by passing the k argument\n",
             error_levels[4]
         );
-        if (upgrade_keyring) {
-            printf("Attempting to upgrade archlinux-keyring first to prevent signature errors...\n");
-            int32_t keyring_status;
-            char *argv[] = {
-                    "sudo", "pacman", "-Sy", "archlinux-keyring", NULL
-                };
-            int rc_status;
-            if ((rc_status = run_command(argv, &keyring_status, 0, NULL))) {
-                cJSON_Delete(response_body);
-                installed_pkg_info_array_free(installed_pkgs, install_count);
-                cJSON_Delete(package_data);
-                free(needs_update);
-                initramfs_mod_times_free(before_mod_times);
-                return rc_status;
-            }
-            int keyring_failed = WEXITSTATUS(keyring_status);
-            if (keyring_failed) {
-                fprintf(stderr, "\x1b[1;31mFatal\x1b[0m: Pacman failed with exit code %d\n", keyring_failed);
-                cJSON_Delete(response_body);
-                installed_pkg_info_array_free(installed_pkgs, install_count);
-                cJSON_Delete(package_data);
-                free(needs_update);
-                initramfs_mod_times_free(before_mod_times);
-                return 64;
-            }
-            printf("Successfully upgraded archlinux-keyring\n");
-            printf(
-                "\x1b[1;33mWarning\x1b[0m: The system has been \x1b[mPARTIALLY UPGRADED!\x1b[0m "
-                "In other words aborting now and not fully upgrading with pacman -Syu may leave your "
-                "system in a broken state! So please let it run or do it manually\n"
-            );
-        }
         int32_t which_status;
         char *argv[] = {
                 "/bin/bash", "-c", "command -v informant", NULL
@@ -4038,6 +4006,38 @@ int command_c(char *options, char *arguments[], int32_t arg_len, cJSON *_) {
                     fprintf(stderr, "\x1b[1;31mError\x1b[0m: informant read failed with exit code %d\n", read_failed);
                 }
             }
+        }
+        if (upgrade_keyring) {
+            printf("Attempting to upgrade archlinux-keyring first to prevent signature errors...\n");
+            int32_t keyring_status;
+            char *argv[] = {
+                    "sudo", "pacman", "-Sy", "archlinux-keyring", NULL
+                };
+            int rc_status;
+            if ((rc_status = run_command(argv, &keyring_status, 0, NULL))) {
+                cJSON_Delete(response_body);
+                installed_pkg_info_array_free(installed_pkgs, install_count);
+                cJSON_Delete(package_data);
+                free(needs_update);
+                initramfs_mod_times_free(before_mod_times);
+                return rc_status;
+            }
+            int keyring_failed = WEXITSTATUS(keyring_status);
+            if (keyring_failed) {
+                fprintf(stderr, "\x1b[1;31mFatal\x1b[0m: Pacman failed with exit code %d\n", keyring_failed);
+                cJSON_Delete(response_body);
+                installed_pkg_info_array_free(installed_pkgs, install_count);
+                cJSON_Delete(package_data);
+                free(needs_update);
+                initramfs_mod_times_free(before_mod_times);
+                return 64;
+            }
+            printf("Successfully upgraded archlinux-keyring\n");
+            printf(
+                "\x1b[1;33mWarning\x1b[0m: The system has been \x1b[mPARTIALLY UPGRADED!\x1b[0m "
+                "In other words aborting now and not fully upgrading with pacman -Syu may leave your "
+                "system in a broken state! So please let it run or do it manually\n"
+            );
         }
         int32_t pacman_status;
         char *syu_argv[] = {
